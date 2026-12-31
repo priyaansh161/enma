@@ -1,0 +1,5 @@
+{
+  "business": { "name": "Your business", "about": "What you sell and to whom", "email": "hello@example.com" },
+  "channel": { "id": "UCxxxxxxxxxxxxxxxxxxxxxx", "name": "Your channel", "about": "What it covers and who watches" },
+  "notes": []
+}

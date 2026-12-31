@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Enma</title>
+<meta name="claude:search" content="Enma is a personal assistant that runs as a desktop app. You talk or type to it and it answers; it keeps your goals, tracks client outreach, turns the latest news into video topics, spots videos that are taking off, and recommends next steps. Deep blue futuristic look with a glowing sky blue energy sphere where each goal is an orbit. Also: Jarvis-style agent, goal tracker, daily planner, command centre.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access","shortcuts","menu-bar","notifications"]}</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.38' cy='.34' r='.75'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.35' stop-color='%23a6e6ff'/%3E%3Cstop offset='.8' stop-color='%233fb4f5'/%3E%3Cstop offset='1' stop-color='%23c9a8ff'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%230a3354'/%3E%3Cellipse cx='32' cy='32' rx='27' ry='10' fill='none' stroke='%23bfeaff' stroke-width='3' transform='rotate(-28 32 32)'/%3E%3Ccircle cx='32' cy='32' r='15' fill='url(%23g)'/%3E%3Ccircle cx='55' cy='19' r='3.5' fill='%23ffb5e8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#061a2f;--panel:#0b2742;--lift:#123b5f;--line:#1d4c72;--ink:#eff9ff;--soft:#a9cde7;--sky:#62ccff;--pink:#ffb5e8;--mint:#9df7dc}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:radial-gradient(80% 90% at 18% 38%,#10507f 0,#0a2c4b 45%,var(--bg) 100%) fixed var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.tabs button,.big{font-family:"Chakra Petch",system-ui,sans-serif;font-weight:600;line-height:1.2;margin:0}
+p{margin:0;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+button,input,select,.btn{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:22px;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,color .15s,transform .1s}
+button:hover,.btn:hover{border-color:var(--sky);background:#62ccff1a}
+button:active,.btn:active{transform:scale(.97)}
+button.go{background:var(--sky);border-color:var(--sky);color:#04233a;font-weight:600}
+button.go:hover{background:#8bdaff}
+button.quiet{border-color:transparent;color:var(--soft);padding-inline:12px}
+button.quiet:hover{color:var(--ink);background:#62ccff1a}
+button:disabled{opacity:.5;cursor:default;transform:none}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+svg.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+input,textarea{font:inherit;color:inherit;width:100%;min-height:44px;padding:10px 14px;background:#041426;border:1px solid var(--line);border-radius:12px}
+textarea{min-height:220px;resize:vertical}
+input::placeholder{color:#8db4d1}
+a{color:var(--sky)}
+/* rail | page, with the conversation docked underneath */
+#app{display:grid;grid-template-columns:92px minmax(0,1fr);min-height:100%}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:12px 8px;background:#041426;border-right:1px solid #1d4c7280;z-index:3}
+.orb{position:relative}
+.orb canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#mainOrb{cursor:pointer;height:76px;flex:none;margin-bottom:8px}
+.tabs{display:flex;flex-direction:column;gap:6px}
+.tabs button{position:relative;flex-direction:column;gap:4px;min-height:62px;padding:8px 2px;border-radius:16px;border-color:transparent;color:var(--soft);font-size:13.5px}
+.tabs button svg{width:22px;height:22px}
+.tabs [aria-selected=true]{color:var(--ink);background:var(--lift)}
+.tabs b{position:absolute;top:4px;right:8px;min-width:20px;height:20px;border-radius:10px;background:var(--pink);color:#3c0b2d;font:600 12px/20px "Instrument Sans",sans-serif;text-align:center;padding:0 5px}
+#working{height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--sky),var(--pink),transparent) 0 0/50% 100% no-repeat;animation:run 1.3s linear infinite}
+@keyframes run{from{background-position:-100% 0}to{background-position:200% 0}}
+main{width:100%;max-width:1240px;margin:0 auto;padding:22px clamp(16px,2.4vw,32px) 170px}
+section.in{animation:in .22s ease-out}
+@keyframes in{from{opacity:.25;transform:translateY(6px)}}
+.dock{position:fixed;left:92px;right:0;bottom:0;z-index:4;padding:8px 16px 14px;display:grid;justify-items:center;gap:8px;background:linear-gradient(transparent,#061a2f 38%);pointer-events:none}
+.dock>*{width:min(760px,100%);pointer-events:auto}
+#chat{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:8px 12px 12px;box-shadow:0 18px 50px #000a;display:grid;gap:6px}
+#chat .row{justify-content:flex-end}
+#log{max-height:46vh;overflow-y:auto;display:grid;gap:10px;align-content:start;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#log p{max-width:88%;padding:10px 16px;border-radius:18px;white-space:pre-wrap;justify-self:start;background:#0f3454}
+#log .me{justify-self:end;background:var(--sky);color:#04233a}
+#log small{color:var(--mint);font-size:14px;padding-left:16px}
+#log .btn{white-space:normal;text-align:left}
+.chips{display:flex;gap:6px;justify-content:center;overflow-x:auto;scrollbar-width:none;padding:3px}
+.chips button{flex:none;min-height:36px;padding:4px 12px;background:#0a2c4b;color:var(--soft);font-size:14.5px}
+.talk{display:flex;gap:8px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:32px;background:#041426}
+.talk:focus-within{border-color:var(--sky)}
+.talk input{border:0;background:none;outline:0}
+.talk button{width:46px;height:46px;padding:0;border-radius:50%;flex:none}
+.talk svg{width:22px;height:22px}
+#mic[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#3c0b2d}
+/* home: numbers first, words on request */
+.top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.top>div{flex:1 1 320px}
+#line{font:400 16px/1.45 "Instrument Sans",sans-serif;color:var(--soft);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 22px}
+.stat{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;text-align:left;white-space:normal;background:var(--panel);border-color:transparent;border-radius:18px;padding:14px 16px;min-height:148px}
+.stat:hover{background:var(--lift)}
+.stat .what{color:var(--soft);font-size:14px}
+.stat .big{font-size:34px}
+.stat .sub{color:var(--soft);font-size:13.5px;line-height:1.35;margin-top:auto}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#041426;gap:2px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:34px}
+.spark i{flex:1;background:var(--sky);border-radius:3px 3px 0 0;min-height:3px}
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;align-items:start}
+.cols .head{margin:0 0 10px}
+.cols>div>div:not(:empty):not([hidden])~div>.head,.cols>div>.list~div>.head{margin-top:22px}
+.key{display:flex;gap:12px;color:var(--soft);font-size:13.5px}
+.dot::before,[data-area]>details>summary::before{content:"";width:9px;height:9px;border-radius:50%;flex:none;background:var(--mint)}
+.dot{display:flex;gap:6px;align-items:center}
+[data-area=business]>details>summary::before,.dot[data-area=business]::before{background:var(--pink)}
+[data-area=channel]>details>summary::before,.dot[data-area=channel]::before{background:var(--sky)}
+#next .item:first-child{background:#15598c59}
+#next .item:first-child summary strong{font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{color:var(--soft);font-size:15px}
+.care{color:var(--pink)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin:28px 0 10px}
+.head:first-child{margin-top:0}
+.head h2{font-size:19px}
+.hello{font-size:clamp(22px,2.2vw,28px);text-wrap:balance}
+.list{background:var(--panel);border-radius:18px;overflow:hidden}
+.list:empty{display:none}
+.item{display:flex;align-items:flex-start;transition:opacity .2s,transform .2s}
+.item+.item{border-top:1px solid #1d4c7280}
+.gone{opacity:0;transform:translateX(28px)}
+.item details{flex:1}
+.tick{width:26px;height:26px;min-height:0;padding:0;margin:16px 0 0 16px;flex:none;border:2px solid var(--soft);color:transparent;position:relative}
+.tick::after{content:"";position:absolute;inset:-11px}
+.tick:hover{background:var(--mint);border-color:var(--mint);color:#04332a}
+.tick svg{width:16px;height:16px;stroke-width:3}
+summary{list-style:none;cursor:pointer;display:flex;gap:14px;align-items:center;min-height:58px;padding:10px 16px;transition:background .15s}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:#62ccff14}
+summary:focus-visible{outline-offset:-3px;border-radius:16px}
+summary strong{flex:1;font-weight:600}
+summary span{color:var(--soft);font-size:14px;text-align:right;flex:none;max-width:44%}
+summary span.hot{color:var(--pink)}summary span.good{color:var(--mint)}
+.chev{transition:transform .18s;color:var(--soft)}
+details[open]>summary .chev{transform:rotate(90deg)}
+.body{padding:2px 16px 18px;display:grid;gap:10px}
+.more{width:100%;border:0;border-radius:0;color:var(--soft);min-height:50px}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:18px;color:var(--soft)}
+.big{font-size:30px;line-height:1.1}
+.finds{display:grid;gap:10px}
+.find1{background:var(--panel);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;transition:opacity .2s,transform .2s}
+.find1 h3{font-size:18px;color:var(--mint);overflow-wrap:anywhere}
+.find1 .lead{font-size:15.5px}
+.find1 dl{margin:4px 0;display:grid;gap:10px}.find1 dt{color:var(--soft);font-size:14px}.find1 dd{margin:0;overflow-wrap:anywhere}
+.know{background:var(--panel);border-radius:18px;padding:16px;display:grid;gap:12px}.know+.know{margin-top:12px}
+.know h3{font-size:18px}.know form{display:flex;gap:8px;flex-wrap:wrap}.know form input{flex:1 1 220px}
+.know .list{background:#071d35b3}
+.page h4{margin:12px 0 0;font-size:15.5px}.page h4:first-child{margin-top:0}.page p,.page li{font-size:15px}.page ul{margin:0;padding-left:18px;display:grid;gap:4px}.page{display:grid;gap:6px}
+/* winners */
+.win{background:linear-gradient(135deg,#5a2a63,#1b3c6b 62%);border-radius:22px;padding:18px;display:grid;gap:14px;transition:opacity .2s,transform .2s}
+.win+.win{margin-top:14px}
+.win .list{background:#071d35b3}
+.win .top{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:18px;align-items:center}
+.win.slim{padding:14px;margin-bottom:22px}.win.slim .top{grid-template-columns:104px minmax(0,1fr);gap:12px}.win.slim h3{font-size:17px}.win.slim .top>div{gap:2px}
+.win h3{font-size:20px;text-wrap:balance}
+.win .top>div:last-child{display:grid;gap:8px}
+.tag{color:var(--pink);font-weight:600;font-size:15px}
+.vs{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;align-items:center;font-size:14.5px}
+.vs i{height:9px;border-radius:5px;background:var(--pink)}.vs i.usual{background:#a9cde7}
+.pic{display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#14507d,#0b2742)}
+.pic img{display:block;width:100%;height:100%;object-fit:cover}
+/* pick one */
+.segs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.segs button{min-height:42px;padding:6px 14px;color:var(--soft);background:var(--panel);border-color:transparent}
+.segs button:hover{background:var(--lift)}
+.segs [aria-pressed=true]{background:var(--ink);color:#062640;font-weight:600}
+.segs b{font-weight:600;opacity:.75}
+.find{margin-bottom:14px}
+.films{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px 14px}
+.films a{color:var(--ink);text-decoration:none;display:grid;gap:7px;align-content:start}
+.films .pic{transition:transform .18s}
+.films a:hover .pic{transform:translateY(-3px)}
+.films a:hover strong{color:var(--sky)}
+.films strong{font-weight:600;font-size:15px;line-height:1.35}
+.films span{color:var(--soft);font-size:14px}
+.films .up{color:var(--mint)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 90px 52px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #1d4c7299}
+.bar a,.news a{color:var(--ink);text-decoration:none}.bar a:hover,.news a:hover{color:var(--sky)}
+.bar i{height:8px;border-radius:4px;background:var(--sky)}.bar span{text-align:right;color:var(--soft);font-size:14.5px}
+.news{display:grid;gap:2px;padding:12px 16px}
+.mem{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:8px 6px 8px 16px}
+.mem>:not(button){flex:1;overflow-wrap:anywhere}
+.mem button{flex:none}
+.day{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:10px;background:var(--lift);color:var(--mint);font-size:14px;white-space:nowrap}
+.goal{background:var(--panel);border-radius:18px;padding:16px;display:grid;gap:10px}
+.goal+.goal{margin-top:12px}
+.goal input:first-child{font-weight:600;font-size:17px}
+.goal .row button:last-child{margin-left:auto}
+.switch::before{content:"";width:34px;height:20px;border-radius:10px;background:radial-gradient(circle at 10px 10px,#fff 7px,#3d6788 7.5px)}
+.switch[aria-checked=true]::before{background:radial-gradient(circle at 24px 10px,#04233a 7px,var(--mint) 7.5px)}
+.savebar{position:sticky;bottom:16px;margin-top:14px;padding:10px 10px 10px 18px;display:flex;gap:8px;align-items:center;background:var(--lift);border-radius:28px}
+.savebar span{flex:1}
+.add{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.add input:first-child{flex:1 1 240px}.add input[type=date]{flex:0 1 165px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:20px 14px;margin:20px 0 22px}
+.nums b{display:block;font:600 34px/1.1 "Chakra Petch",sans-serif}
+.nums span{display:block;color:var(--soft);font-size:14px}
+.lead{font-size:19px;line-height:1.4;text-wrap:balance}
+.points{margin:0;padding:0 0 0 18px;display:grid;gap:8px}.points ::marker{color:var(--sky)}
+#say{position:fixed;right:24px;bottom:24px;width:max-content;max-width:min(560px,92vw);padding:8px 10px 8px 20px;min-height:52px;border-radius:26px;background:var(--ink);color:#062640;font-weight:500;z-index:5;display:flex;align-items:center;gap:10px;animation:in .2s ease-out}
+#say span{padding-right:10px}
+#say button{min-height:38px;border-color:#9cc4dd;color:#0b4a78;font-weight:600}
+#gate{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);place-content:center;justify-items:center;gap:14px;padding:32px;text-align:center}
+#gate .orb{width:min(420px,84vw);aspect-ratio:1;flex:none}
+#gate h1{font-size:52px}
+#gate p{max-width:44ch;color:var(--soft)}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#app{grid-template-columns:64px minmax(0,1fr)}.dock{left:64px;padding-inline:8px}.tabs button{font-size:12px}#mainOrb{height:52px}.win .top,.win.slim .top{grid-template-columns:minmax(0,1fr)}.films{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="orb" id="gateOrb"><canvas id="orb" aria-hidden="true"></canvas></div>
+  <h1>Enma</h1>
+  <p id="gateText">Your goals, your ideas, and what to do next.</p>
+  <button class="go" id="wake" hidden>Wake Enma</button>
+</div>
+
+<div id="app" hidden>
+  <nav class="rail">
+    <div class="orb" id="mainOrb" title="Press to talk"></div>
+    <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="Sections"><button role="tab" data-tab="today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button><button role="tab" data-tab="leads"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 7M18 15c2.500.5 4 2.500 4 6"/></svg>Leads<b hidden></b></button><button role="tab" data-tab="videos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9l5 3-5 3z"/></svg>Videos<b hidden></b></button><button role="tab" data-tab="review"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Week<b hidden>1</b></button><button role="tab" data-tab="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>You</button></div>
+    <i id="working" hidden></i>
+  </nav>
+  <main>
+    <section id="tab-today">
+      <div class="top">
+        <div><h2 class="hello" id="hello"></h2><h1 id="line"></h1><p class="note" id="focus"></p></div>
+        <button id="plan">Plan my day</button>
+      </div>
+      <div class="stats" id="tiles"></div>
+      <div class="cols">
+        <div>
+          <div class="head"><h2>Do next</h2><div class="key" id="key"></div></div>
+          <div id="hero"></div>
+          <div class="list" id="next"></div>
+          <div id="newBox"><div class="head"><h2>Earlier finds</h2></div><div id="new"></div></div>
+        </div>
+        <div>
+          <div id="alert"></div>
+          <div id="ideaBox"><div class="head"><h2>Video ideas</h2><button class="quiet" id="allIdeas">See all</button></div><div class="list" id="ideas"></div></div>
+          <div><div class="head" id="rollHead"><h2>New to you</h2><button class="quiet" id="roll">Find more</button></div><div class="finds" id="finds"></div></div>
+        </div>
+      </div>
+    </section>
+    <section id="tab-leads" hidden>
+      <div class="head"><h2 id="leadTitle">Leads</h2><button id="check">Check email</button></div>
+      <div class="segs" id="leadSegs" role="group" aria-label="Show"></div>
+      <input class="find" id="find" type="search" placeholder="Find a shop or person" aria-label="Find a shop or person" autocomplete="off">
+      <p class="note" id="leadNote" style="margin-bottom:12px"></p>
+      <div class="row" id="batch" style="margin-bottom:14px"></div>
+      <div id="leadList"></div>
+    </section>
+    <section id="tab-videos" hidden>
+      <div id="winBox"><div class="head"><h2>Taking off</h2></div><div id="wins"></div><div style="height:28px"></div></div>
+      <div class="segs" id="videoSegs" role="group" aria-label="Show"></div>
+      <div id="v-topics"><div class="head" style="margin-top:0"><p class="note" id="newsAt"></p><button class="go" id="news">Refresh</button></div><div id="topics"></div></div>
+      <div id="v-mine"><div class="segs" id="mineSegs" role="group" aria-label="Sort and filter"></div><div class="films" id="films"></div></div>
+      <div id="v-heads"><div class="segs" id="aboutSegs" role="group" aria-label="Subject"></div><div class="list" id="heads"></div></div>
+    </section>
+    <section id="tab-review" hidden>
+      <div class="head"><h2>Your week</h2><button class="go" id="review">Review my week</button></div>
+      <p class="note" id="reviewAt"></p>
+      <div id="reviewBody"></div>
+    </section>
+    <section id="tab-goals" hidden>
+      <div class="head"><h2>Your goals</h2><button id="addGoal">Add a goal</button></div>
+      <p class="note" style="margin-bottom:14px">Most important first. Long-term goals stay in mind but never become daily tasks.</p>
+      <div id="goalList"></div>
+      <div class="savebar" id="saveBar" hidden><span>Not saved yet</span><button class="quiet" id="undoGoals">Discard</button><button class="go" id="saveGoals">Save</button></div>
+      <div class="head"><h2>What Enma knows about them</h2></div>
+      <p class="note" style="margin-bottom:14px">She reads this before every answer. Tell her more here or in the conversation, and her advice gets better.</p>
+      <div id="know"></div>
+          <div class="head"><h2>What Enma remembers</h2></div>
+      <form class="add" id="addNote"><input id="noteText" placeholder="Something to remember" aria-label="Something to remember" autocomplete="off"><input id="noteDay" type="date" aria-label="Remind me on (optional)"><button class="go">Remember</button></form>
+      <div id="notes"></div>
+      <div class="head"><h2>What you decided</h2></div><div id="decided"></div>
+    </section>
+    
+  </main>
+  <div class="dock">
+    <div id="chat" hidden>
+      <div class="row"><button class="quiet" id="newChat">New chat</button><button class="quiet" id="closeChat">Close</button></div>
+      <div id="log" role="log" aria-label="Conversation" tabindex="0"></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="talk">
+      <button id="mic" aria-label="Dictate" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+      <input id="talk" autocomplete="off" aria-label="Talk to Enma" placeholder="Ask, plan or brainstorm">
+      <button class="go" id="send" aria-label="Send"><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
+  </div>
+</div>
+<div id="say" role="status" hidden></div>
+
+<script id="shader" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 res; uniform vec2 look; uniform float t, energy, voice; uniform int goals; uniform float lights[8], fresh[8];
+out vec4 outColor;
+float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+7.1;a*=.5;}return s;}
+vec3 hue(float h){return .62+.38*cos(6.2832*(h+vec3(.0,.33,.60)));}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+void main(){
+  vec2 uv=(2.*gl_FragCoord.xy-res)/min(res.x,res.y);
+  float d=length(uv), R=.36+.008*sin(t*1.5)+voice*.06;
+  vec3 sky=vec3(.22,.70,1.), col=vec3(0.);
+  // light spilling into the room, tinted around the edge
+  float ang=atan(uv.y,uv.x);
+  col+=mix(sky,hue(.55+.16*sin(ang+t*.25)),.45)*exp(-4.2*max(d-R,0.))*(.30+.22*energy+.5*voice);
+  float inside=smoothstep(R+.007,R-.007,d), front=sqrt(max(R*R-d*d,0.));
+  if(d<R+.007){
+    vec3 n=normalize(vec3(uv,front)); vec3 glow=vec3(0.);
+    // three shells of flowing light, near to far, give the glass real depth
+    for(int k=0;k<3;k++){
+      float s=1.-.2*float(k); vec2 q=uv/s; float zz=R*R-dot(q,q); if(zz<0.)continue;
+      vec3 p=vec3(q,sqrt(zz))/R; p.xz*=rot(t*(.16+.05*float(k))+float(k)*1.7+look.x*.8); p.yz*=rot(.4*float(k)+t*.05-look.y*.8);
+      float w=fbm(p*1.7+vec3(0,t*(.12+.35*energy),float(k)*4.));
+      float f=fbm(p*2.6+w*2.1-vec3(t*.10,0,0));
+      float vein=pow(1.-abs(2.*f-1.),7.);
+      vec3 tint=mix(vec3(.10,.55,1.),hue(.52+.45*w+.12*float(k)),.38);
+      glow+=(tint*vein*.95+vec3(.05,.42,.95)*f*f*.8)*(1.-.25*float(k));
+    }
+    float rim=pow(1.-n.z,2.6);
+    glow+=hue(.52+.35*n.y+.2*n.x+t*.04)*rim*1.15;                       // soap-bubble rim
+    glow+=vec3(.75,.93,1.)*exp(-5.*d/R)*(.75+.7*energy+voice);        // bright heart
+    glow+=vec3(1.)*pow(max(dot(n,normalize(vec3(-.45,.62,.64))),0.),42.)*.75; // window glint
+    glow+=vec3(.8,.9,1.)*pow(max(dot(n,normalize(vec3(.5,-.6,.5))),0.),14.)*.12;
+    col=mix(col,vec3(.015,.10,.20)+glow,inside);
+  }
+  // one tilted orbit per goal, passing behind and in front of the sphere
+  for(int i=0;i<goals&&i<8;i++){
+    float fi=float(i), a=fi*2.1+.6+t*.035*(mod(fi,2.)<.5?1.:-1.), lean=.62+.16*sin(fi*1.9);
+    vec3 n=normalize(vec3(cos(a)*lean,sin(a)*lean+.25,.62)+vec3(look.x,-look.y,0.)*.16);
+    vec3 u=normalize(cross(n,vec3(.13,.2,1.))), v=cross(n,u);
+    float O=goals>1?mix(.55,.93,fi/float(goals-1)):.68;
+    vec3 q=vec3(uv,-(n.x*uv.x+n.y*uv.y)/n.z);
+    float r=length(q), px=abs(r-O)/max(length(vec2(dFdx(r),dFdy(r))),1e-4);
+    float seen=(d<R&&q.z<front)?.10:1.;
+    float th=atan(dot(q,v),dot(q,u)), spin=t*(.34-.03*fi)*(1.+3.*energy);
+    float tail=pow(fract((th-spin)/6.2832),5.);
+    vec3 c=mix(sky,hue(.50+.17*fi),.6);
+    col+=c*seen*(exp(-px*px*.35)*(.30+1.3*tail)+exp(-px*.16)*(.05+.22*tail))*smoothstep(.0,.12,n.z);
+    vec3 P=O*(cos(spin)*u+sin(spin)*v); float D=length(uv-P.xy);
+    if(!(P.z<0.&&length(P.xy)<R))col+=c*(.00035/(D*D+.00008));
+    for(int k=0;k<5;k++){ // suggestions waiting for this goal
+      if(float(k)>=lights[i])break;
+      float b=spin+2.+float(k)*.5; P=O*(cos(b)*u+sin(b)*v); D=length(uv-P.xy);
+      vec3 h=float(k)<fresh[i]?vec3(1.,.55,.85):vec3(.85,.97,1.);
+      if(!(P.z<0.&&length(P.xy)<R))col+=h*(.00030/(D*D+.00016)+smoothstep(.016,.011,D));
+    }
+  }
+  // drifting dust
+  for(int k=0;k<2;k++){
+    vec2 g=uv*rot(t*.012*(float(k)+1.))*(9.+7.*float(k)); vec2 c=floor(g); vec3 s=vec3(c,float(k)*9.+1.);
+    vec2 o=fract(g)-.5-.35*(vec2(hash(s),hash(s+3.))*2.-1.);
+    col+=hue(hash(s+5.))*step(.80,hash(s+7.))*(.5+.5*sin(t*(.6+hash(s))+hash(s+2.)*6.))*.0030/(dot(o,o)+.0022)*smoothstep(1.05,.45,d)*smoothstep(R,R+.12,d);
+  }
+  col=1.-exp(-col*1.25);
+  col+=(hash(vec3(gl_FragCoord.xy,fract(t)))-.5)/200.;
+  vec2 e=abs(2.*gl_FragCoord.xy/res-1.); float edge=smoothstep(1.35,.98,d)*smoothstep(1.,.80,e.x)*smoothstep(1.,.86,e.y);
+  float alpha=clamp(max(max(col.r,col.g),col.b),0.,1.)*edge; alpha=max(alpha,inside*.96);
+  outColor=vec4(col*edge,alpha);
+}</script>
+<script type="module">
+{
+const $ = (i) => document.getElementById(i);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k !== '' && k != null)); return e; };
+const btn = (text, onclick, className = '') => el('button', { type: 'button', textContent: text, onclick, className });
+const link = (href, text) => /^https:\/\//.test(href || '') ? el('a', { href, target: '_blank', rel: 'noopener', textContent: text, className: 'btn' }) : '';
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const FOLDER = 'Enma'; // where you put this project, inside your user folder
+let desktop, folder, home, S = null, busy = false, draft = null, thinking = '', looking = '', running = 0;
+
+// ---------- the core
+const level = { energy: 0, voice: 0, want: 0, aim: [0, 0], look: [0, 0] };
+{
+  const canvas = $('orb'), gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
+  const build = () => {
+    const p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'], [gl.FRAGMENT_SHADER, $('shader').textContent]]) {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p); gl.useProgram(p);
+    return Object.fromEntries(['res', 'look', 't', 'energy', 'voice', 'goals', 'lights', 'fresh'].map((n) => [n, gl.getUniformLocation(p, n)]));
+  };
+  if (!gl) canvas.style.cssText = 'background:radial-gradient(circle,#dff5ff 0,#62ccff 14%,#1c6ea8 24%,transparent 46%)';
+  else {
+    let at = build(), last = 0, clock = 0, scale = 1, slow = 0;
+    canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+    canvas.addEventListener('webglcontextrestored', () => (at = build()));
+    const draw = (now) => {
+      requestAnimationFrame(draw);
+      const gap = now - last;
+      if (gap < (calm.matches ? 900 : 30) || document.hidden || gl.isContextLost()) return;
+      last = now;
+      const dt = Math.min(gap / 1000, .1);
+      if (gap > 60 && gap < 500 && !calm.matches) { if (++slow > 25 && scale > .5) { scale -= .2; slow = 0; } } else slow = Math.max(0, slow - 1); // ease off on slower graphics
+      level.energy += ((busy || thinking ? 1 : 0) - level.energy) * dt * 2.5; level.voice += (level.want - level.voice) * dt * 10;
+      if (!calm.matches) clock += dt * (1 + level.energy * .8);
+      const k = Math.min(devicePixelRatio || 1, 1.5) * scale, w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k);
+      if (!w || !h) return;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, w, h);
+      const goals = S ? S.goals.slice(0, 8) : [0, 0, 0, 0], open = new Float32Array(8), fresh = new Float32Array(8);
+      if (S) goals.forEach((g, i) => { const mine = S.ideas.filter((x) => x.goal === g.id && (x.status === 'open' || x.status === 'doing')); open[i] = Math.min(mine.length, 5); fresh[i] = mine.filter((x) => x.kind === 'new').length; });
+      level.look = level.look.map((v, i) => v + (level.aim[i] - v) * Math.min(1, dt * 5)); gl.uniform2f(at.res, w, h); gl.uniform2f(at.look, ...(calm.matches ? [0, 0] : level.look)); gl.uniform1f(at.t, clock + 20); gl.uniform1f(at.energy, level.energy); gl.uniform1f(at.voice, level.voice);
+      gl.uniform1i(at.goals, goals.length); gl.uniform1fv(at.lights, open); gl.uniform1fv(at.fresh, fresh);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    requestAnimationFrame(draw);
+  }
+}
+
+// ---------- talking to enma.mjs
+let hush;
+function say(text, stay, undo) {
+  clearTimeout(hush); $('say').hidden = !text;
+  $('say').replaceChildren(el('span', { textContent: text || '' }), ...(undo ? [btn('Undo', () => { say(''); undo(); })] : []));
+  if (text && !stay) hush = setTimeout(() => ($('say').hidden = true), undo ? 9000 : 6000);
+}
+async function enma(command, payload = {}) {
+  const r = await desktop.childProcess.exec(`node enma.mjs ${command}`, { cwd: folder, input: JSON.stringify(payload), timeout: 540000 });
+  let out; try { out = JSON.parse(r.stdout); } catch { throw new Error('Enma could not start. ' + (r.stderr || 'Is Node.js installed?').slice(0, 200)); }
+  if (!out.ok) throw new Error(out.error);
+  return out;
+}
+// Quick saves, slow thinking and the conversation each have their own line, so nothing waits for a long search.
+const lanes = { quick: Promise.resolve(), slow: Promise.resolve(), chat: Promise.resolve() };
+const work = (fn, wait, done, lane = wait ? 'slow' : 'quick') => (lanes[lane] = lanes[lane].then(async () => {
+  if (wait) { running++; busy = true; say(wait, true); lock(); }
+  try { await fn(); if (done !== undefined || wait) say(done || ''); show(); return true; }
+  catch (e) { say(e.message); if (S) show(); return false; }
+  finally { if (wait) { busy = --running > 0; lock(); } }
+}));
+let asked = 0, latest = 0; // an older answer never replaces a newer one
+async function apply(command, payload) { const n = ++asked, out = await enma(command, payload); if (n > latest || !S) { latest = n; S = { ...S, ...out }; return out; }
+  S = { ...S, ...(await enma('state')) }; return out; }
+const run = async (command, payload, { wait, done, undo } = {}) => { const ok = await work(() => apply(command, payload), wait, done); if (ok && undo) say(done, false, undo); return ok; };
+function lock() { for (const b of ['plan', 'roll', 'check', 'news', 'review']) $(b).disabled = busy; $('working').hidden = !busy; }
+
+// ---------- Gmail: search only. Enma has no permission to send, change or delete mail.
+let mcp;
+const GMAIL = { server_not_connected: 'Gmail isn’t connected. Add it in claude.ai under Settings, Connectors.', needs_reauth: 'Gmail needs you to sign in again, in claude.ai under Settings, Connectors.', selection_required: 'You have more than one Gmail connected. Choose one when Claude asks, then try again.',
+  not_in_manifest: 'You haven’t allowed Enma to read Gmail.', consent_required: 'You haven’t allowed Enma to read Gmail.', approval_required: 'Enma needs your approval to read Gmail.', blocked_by_policy: 'Gmail search isn’t available to Enma on this account.', rate_limited: 'Gmail is busy. Try again in a minute.', server_unavailable: 'Gmail didn’t answer. Try again in a minute.' };
+async function gmail(args) {
+  mcp ||= await window.claude.use('mcp');
+  if (!mcp) throw new Error('Gmail can’t be reached from this window.');
+  try { return (await mcp.callTool('Gmail', 'search_threads', args, { cache: false })).payload || {}; }
+  catch (e) { throw new Error(GMAIL[e?.code] || 'Gmail: ' + (e?.message || 'something went wrong.')); }
+}
+const tidy = (s) => (s || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/[\u034f\u200b-\u200f\s]+/g, ' ').trim();
+/** One search for the conversation: the first lines of each matching email. */
+async function lookUp(query) {
+  try {
+    const { threads = [] } = await gmail({ query, pageSize: 15, view: 'THREAD_VIEW_MINIMAL' });
+    const found = threads.flatMap((t) => (t.messages || []).map((m) => { const name = m.addressDisplayNames?.find((a) => a.emailAddress === m.sender)?.displayName;
+      return { at: +m.internalDate, mine: !!m.labelIds?.includes('SENT'), date: new Date(+m.internalDate).toDateString(), from: name ? `${name} ${m.sender}` : m.sender, to: (m.toRecipients || []).slice(0, 4), subject: m.subject, preview: tidy(m.snippet).slice(0, 300), url: m.viewUrl || t.viewUrl }; }));
+    return { query, found: found.sort((a, b) => b.at - a.at).slice(0, 25) };
+  } catch (e) { return { query, error: e.message, found: [] }; }
+}
+async function readMail() {
+  const first = !S.people.checkedAt, span = first ? '60d' : '14d', rows = new Map();
+  const search = async (query, pages) => {
+    let pageToken;
+    for (let n = 0; n < pages; n++) {
+      const payload = await gmail({ query, pageSize: 50, view: 'THREAD_VIEW_SUMMARY', ...(pageToken ? { pageToken } : {}) });
+      for (const t of payload.threads || []) {
+        const m = t.messages?.at(-1); if (!m) continue;
+        const name = m.addressDisplayNames?.find((a) => a.emailAddress === m.sender)?.displayName;
+        rows.set(t.id, { id: t.id, at: +m.internalDate, mine: !!m.labelIds?.includes('SENT'), count: t.messageCount, from: name ? `${name} ${m.sender}` : m.sender, to: m.toRecipients || [], subject: m.subject, snippet: tidy(m.snippet).slice(0, 260), url: t.viewUrl });
+      }
+      pageToken = payload.nextPageToken; if (!pageToken) return;
+    }
+  };
+  const notJobs = '-{hiring recruiter vacancy resume "job opportunity" "applied for" salary candidate}'; // Gmail reads the whole email, so these never reach Enma
+  await search(`in:sent newer_than:${span}`, first ? 5 : 2); // the first call asks for permission, so it goes alone
+  await Promise.all([search(`from:hit-reply@linkedin.com newer_than:60d ${notJobs}`, 1), search(`from:messaging-digest-noreply@linkedin.com newer_than:14d ${notJobs}`, 1),
+    search(`-in:sent in:inbox newer_than:${span} category:primary`, first ? 2 : 1), ...(S.has.email ? [search(`-in:sent newer_than:${span} to:${S.has.email}`, 1)] : [])]);
+  await apply('mail', { threads: [...rows.values()] });
+}
+const checkMail = () => work(readMail, S.people.checkedAt ? 'Checking your email…' : 'Reading 60 days of email. The first time takes a minute or two…', 'Email is up to date.');
+
+// ---------- small pieces the window is built from
+const nice = (d) => new Date(typeof d === 'string' ? d + 'T00:00' : d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+const ago = (t) => { const h = (Date.now() - t) / 36e5; return h < 1 ? 'just now' : h < 24 ? `${Math.round(h)} h ago` : h < 36 ? 'yesterday' : `${Math.round(h / 24)} days ago`; };
+const plus = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const count = (n) => n.toLocaleString();
+const many = (n, word) => `${count(n)} ${word}${n === 1 ? '' : 's'}`;
+const ICONS = { check: 'M5 12.5l4.5 4.5L19 7.5', chev: 'M9 5l7 7-7 7' };
+function ic(name, className = '') { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic ' + className); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[name]); s.append(p); return s; }
+const text = (t, className = '') => (t ? el('p', { textContent: t, className }) : '');
+const box = (className, ...kids) => el('div', { className }, ...kids);
+const row = (...kids) => box('row', ...kids);
+const heading = (t) => box('head', el('h2', { textContent: t }));
+const put = (where, ...kids) => $(where).replaceChildren(...kids.flat().filter(Boolean));
+const empty = (t) => text(t, 'empty');
+
+const opened = new Set(); // rows stay open when the list is redrawn
+/** One row: an optional tick, a title, a short note on the right, and details that open on a press. */
+function item(key, title, side, tone, tick, ...body) {
+  const d = el('details', { open: opened.has(key) }, el('summary', {}, el('strong', { textContent: title }), side ? el('span', { textContent: side, className: tone || '' }) : '', ic('chev', 'chev')), box('body', ...body));
+  d.ontoggle = () => (d.open ? opened.add(key) : opened.delete(key));
+  const t = tick ? el('button', { type: 'button', className: 'tick', title: 'Done', ariaLabel: 'Done: ' + title, onclick: tick }, ic('check')) : '';
+  return box('item', t, d);
+}
+const shown = {}; // how many rows of each long list are showing
+function list(key, rows, step = 12) {
+  const n = shown[key] || step, b = box('list', ...rows.slice(0, n));
+  if (rows.length > n) b.append(btn(`Show ${Math.min(step, rows.length - n)} more of ${rows.length - n}`, () => { shown[key] = n + step; show(); }, 'more'));
+  return b;
+}
+/** Buttons of which one is on. options = [[value, label, number?]] */
+const segs = (where, options, now, pick) => put(where, options.map(([v, label, n]) => { const b = btn(label, () => { pick(v); show(); $(where).querySelector('[aria-pressed=true]')?.focus(); }); b.setAttribute('aria-pressed', v === now); if (n !== undefined) b.append(el('b', { textContent: count(n) })); return b; }));
+/** Slides a row or card away, then saves. */
+const away = (fn) => (e) => { const n = e.currentTarget.closest('.item,.hero,.win'); n?.classList.add('gone'); setTimeout(fn, n && !calm.matches ? 190 : 0); };
+const copy = (get, label) => btn(label, () => navigator.clipboard.writeText(get()).then(() => say('Copied.'), () => say('Copying was blocked. Select the text and press Ctrl+C.')));
+
+// thumbnails were saved next to Enma's data; the window can't load pictures from the internet
+const pics = new Map();
+function pic(href) {
+  const key = href.match(/(?:v=|shorts\/)([\w-]{11})/)?.[1], holder = el('span', { className: 'pic' });
+  if (!key) return holder;
+  if (!pics.has(key)) pics.set(key, desktop.fs.readFile(`${folder}\\data\\thumbs\\${key}.jpg`, 'base64').catch(() => { pics.delete(key); return ''; }));
+  pics.get(key).then((b) => b && holder.append(el('img', { src: 'data:image/jpeg;base64,' + b, alt: '' })));
+  return holder;
+}
+const watch = (v, ...kids) => el('a', { href: v.link, target: '_blank', rel: 'noopener' }, ...kids);
+
+// ---------- today
+const decide = (i, status, done, extra = {}) => run('decide', { id: i.id, status, ...extra }, { done, undo: () => run('decide', { id: i.id, status: i.status }) });
+function ideaParts(i) {
+  const why = el('div', { className: 'row', hidden: true }), reason = el('input', { placeholder: 'Why not? (optional)', ariaLabel: 'Why not', autocomplete: 'off' });
+  reason.style.flex = '1 1 180px';
+  const no = () => decide(i, 'no', 'Noted. Enma will learn from that.', { reason: reason.value });
+  reason.onkeydown = (e) => { if (e.key === 'Enter') no(); };
+  why.append(reason, btn('Remove', no));
+  return { done: away(() => decide(i, 'done', 'Nice. Marked as done.')), start: btn(S.ai ? 'Save as a task' : i.status === 'doing' ? 'Open Claude again' : 'Do it with Claude', () => run('start', { id: i.id }, { done: ready() }), 'go'),
+    rest: [btn('Later', away(() => decide(i, 'later', 'It will come back in a week.'))), btn('Not for me', () => { why.hidden = !why.hidden; if (!why.hidden) reason.focus(); }, 'quiet'), link(i.source, 'Source')], why };
+}
+function idea(i) {
+  if (i.kind === 'find' && !i.mine && i.status !== 'doing') return oldFind(i);
+  const p = ideaParts(i);
+  return item(i.id, i.title, i.status === 'doing' ? 'started' : i.effort, i.status === 'doing' ? 'good' : '', p.done, text(i.why), text(i.firstStep && 'First step: ' + i.firstStep, 'note'), row(p.start, ...p.rest), p.why);
+}
+const clear = (n) => run('forget', { id: n.id }, { done: 'Reminder cleared.', undo: () => run('remember', { text: n.text, date: n.date }) });
+const snooze = (n) => btn('Tomorrow', away(() => run('move-note', { id: n.id, date: plus(1) }, { done: 'I’ll remind you tomorrow.', undo: () => run('move-note', { id: n.id, date: n.date }) })));
+const reminder = (n) => item(n.id, n.text, 'reminder', 'good', away(() => clear(n)), row(snooze(n), btn('Ask Enma', () => ask(`Help me with this reminder: ${n.text}`))));
+// ---------- something they probably don't know
+const SURE = { strong: 'Confirmed by a solid source', some: 'Has worked for some people', early: 'Early, not proven yet' };
+const reading = new Set(); // finds that are open
+const knew = (i) => away(() => decide(i, 'no', 'Good to know. I’ll dig deeper next time.', { reason: 'I already knew this' }));
+const keep = (i) => away(() => run('keep', { id: i.id }, { done: 'Added to your list for today.' }));
+const discuss = (i) => btn('Talk it through', () => ask(`Let’s talk about “${i.word || i.title}”. Is it worth it for me, and how would I use it?`));
+const facts = (i) => el('dl', {}, ...[['What it is', i.what], ['Why it matters to you', i.why], ['First step' + (i.effort ? ` (${i.effort})` : ''), i.firstStep], ['The catch', [SURE[i.evidence], i.caution].filter(Boolean).join('. ')]].filter(([, t]) => t).map(([k, t]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: t }))));
+function find(i) {
+  const on = reading.has(i.id), p = ideaParts(i), c = box('find1' + (on ? ' open' : ''), text(i.angle, 'note'), el('h3', { textContent: i.word || i.title }), text(i.word && i.title, 'lead'));
+  if (on) c.append(facts(i), row(p.start, btn('Add to my list', keep(i)), discuss(i), link(i.source, 'Read the source')), row(btn('I knew this', knew(i), 'quiet'), p.rest[1], btn('Show less', () => { reading.delete(i.id); show(); }, 'quiet')), p.why);
+  else c.append(row(btn('Tell me more', () => { reading.add(i.id); show(); }), btn('I knew this', knew(i), 'quiet')));
+  return c;
+}
+/** An older find, folded into one row. */
+const oldFind = (i) => { const p = ideaParts(i); return item(i.id, i.word ? `${i.word}: ${i.title}` : i.title, nice(i.created), '', p.done, facts(i), row(p.start, btn('Add to my list', keep(i)), discuss(i), link(i.source, 'Read the source'), btn('I knew this', knew(i), 'quiet')), p.why); };
+let rolling = false, rolledTry = 0;
+/** auto = the one roll a day that starts by itself */
+async function roll(auto) {
+  if (rolling) return false;
+  rolling = true; drawFinds(); if (auto) rolledTry = Date.now();
+  const before = S.rolledAt, ok = await run('roll', { auto: !!auto }, { wait: 'Searching for something you may not know…', done: 'I found something for you.' });
+  rolling = false; show();
+  if (ok && auto && S.rolledAt !== before) { const f = latest1(); if (f.length) desktop.notification?.show({ body: `You may not know this. ${f.map((i) => `${i.word}: ${i.title}`).join(' · ')}`.slice(0, 300) }).catch(() => {}); }
+  return ok;
+}
+const latest1 = () => { const last = S.ideas.findLast((i) => i.kind === 'find')?.roll; return S.ideas.filter((i) => i.kind === 'find' && i.roll === last); };
+function drawFinds() {
+  const now = latest1(), left = now.filter((i) => i.status === 'open' && !i.mine);
+  $('rollHead').parentNode.hidden = S.ai?.web === false; // the free-model option has no web search
+  $('roll').textContent = rolling ? 'Searching…' : 'Find more'; $('roll').disabled = busy || rolling;
+  put('finds', left.length ? left.map(find) : empty(rolling ? 'Searching the web, about a minute or two.' : now.length ? 'All read. More tomorrow, or press Find more.' : 'Each morning I bring you something you probably haven’t heard of.'));
+}
+
+/** Which goal a suggestion serves, for its colour. */
+const areaOf = (id) => { const t = S.goals.find((g) => g.id === id)?.text || ''; return /client|customer|lead|sale|business/i.test(t) ? 'business' : /youtube|channel|video/i.test(t) ? 'channel' : 'other'; };
+const coloured = (node, goal) => { node.dataset.area = areaOf(goal); return node; };
+const stat = (what, go, big, visual, sub) => el('button', { type: 'button', className: 'stat', onclick: go }, el('span', { className: 'what', textContent: what }), el('span', { className: 'big', textContent: big }), ...(visual ? [visual] : []), el('span', { className: 'sub', textContent: sub }));
+const PIPE = [['replied', 'replied', '#9df7dc'], ['waiting', 'waiting', '#62ccff'], ['followUp', 'follow up', '#ffb5e8'], ['never', 'not contacted', '#3d6788']];
+let primed = false; // the first suggestion starts open
+
+function drawToday(P, N, W, leadsTodo) {
+  const resting = new Set(S.goals.filter((g) => g.later).map((g) => g.id)), live = S.ideas.filter((i) => (i.status === 'open' || i.status === 'doing') && (i.mine || !resting.has(i.goal)));
+  const todo = [...S.notes.filter((n) => n.date && n.date <= S.today), ...live.filter((i) => i.mine || i.status === 'doing' || !['new', 'find'].includes(i.kind))], hour = new Date().getHours();
+  $('hello').textContent = `${hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}. ${todo.length ? many(todo.length, 'thing') + ' to do.' : 'Your list is clear.'}`;
+  $('focus').textContent = [S.checkin.today && 'Today: ' + S.checkin.today, S.checkin.week && 'This week: ' + S.checkin.week].filter(Boolean).join('  ·  ');
+  $('focus').hidden = !$('focus').textContent;
+
+  // four numbers that say how things stand
+  const who = [...P.needs.map((t) => t.org), ...P.linkedin.filter((m) => !m.handled && m.answer && !m.emailed && !m.shop).map((m) => m.who)];
+  const total = PIPE.reduce((n, [k]) => n + P.leads[k].length, 0);
+  const stack = box('stack', ...PIPE.map(([k, , c]) => { const i = el('i'); i.style.cssText = `background:${c};flex:${P.leads[k].length}`; return i; }));
+  const recent = (N.videos || []).slice(0, 12).reverse(), top = Math.max(1, ...recent.map((v) => v.views));
+  const spark = box('spark', ...recent.map((v) => { const i = el('i', { title: `${v.title}: ${count(v.views)} views` }); i.style.height = (v.views / top) * 100 + '%'; return i; }));
+  const since = plus(-6), done = S.ideas.filter((i) => i.status === 'done' && (i.decided || '') >= since).length;
+  put('tiles', ...[
+    S.has.business && stat('Waiting on you', () => goLeads('todo'), count(leadsTodo), '', who.length ? who.slice(0, 3).join(', ') : 'Nobody right now'),
+    S.has.business && stat('Leads', () => goLeads(P.leads.followUp.length ? 'followUp' : 'never'), count(total), stack, PIPE.map(([k, label]) => `${P.leads[k].length} ${label}`).join(' · ')),
+    S.has.channel && stat('Latest videos', () => { view.videos = 'mine'; open('videos'); }, count(recent.reduce((n, v) => n + v.views, 0)), spark, `views on your last ${recent.length}`),
+    stat('Done in 7 days', () => open('goals'), count(done), '', many(S.goals.filter((g) => !g.later).length, 'active goal'))].filter(Boolean));
+
+  put('key', S.goals.filter((g) => !g.later).slice(0, 3).map((g) => { const s = el('span', { className: 'dot', textContent: g.text.length > 22 ? g.text.slice(0, 21) + '…' : g.text }); return coloured(s, g.id); }));
+  if (!primed && todo.length) { primed = true; opened.add(todo[0].id); }
+  put('hero', todo.length ? '' : empty('Press Plan my day, or tell me what you’re working on.'));
+  $('next').hidden = !todo.length;
+  put('next', todo.map((x) => (x.text ? reminder(x) : coloured(idea(x), x.goal))));
+
+  put('alert', W.length ? box('win slim', box('top', pic(W[0].link), el('div', {}, el('span', { className: 'tag', textContent: W[0].again ? 'Picking up again' : 'Taking off' }), el('h3', { textContent: W[0].title }), text(`${count(W[0].views)} views, ${W[0].again ? `${count(W[0].again)} in the last few days` : `${W[0].times}× your usual`}`, 'note'))), btn(W.length > 1 ? `See all ${W.length}` : 'See follow-up ideas', () => open('videos'), 'go')) : '');
+  const topics = (N.topics || []).slice(0, 3);
+  $('ideaBox').hidden = !topics.length; put('ideas', topics.map(topic));
+  drawFinds();
+  const last = latest1()[0]?.roll, old = live.filter((i) => i.status === 'open' && !i.mine && ((i.kind === 'find' && i.roll !== last) || i.kind === 'new') && Date.now() - new Date(i.created + 'T00:00') < 21 * 864e5).reverse();
+  $('newBox').hidden = !old.length; put('new', old.length ? list('new', old.map((i) => (i.kind === 'find' ? oldFind(i) : idea(i))), 3) : '');
+}
+
+// ---------- leads
+const view = { leads: '', videos: 'topics', sort: 'views', kind: 'all', about: '' };
+const ready = () => (S.ai ? 'Task saved in the Enma/tasks folder. Paste it into the assistant you use.' : 'Ready in the Claude app. Press Enter there to start.');
+const help = (label, task, look = 'go') => btn(label, () => run('help', task, { done: ready() }), look); // the one way to get real work done
+const contact = (shops) => ({ title: shops.length > 1 ? `Contact ${shops.length} companies for ${S.has.name}` : `Contact ${shops[0]} for ${S.has.name}`, detail: 'Write to the shops below and, once I approve, send the emails.', shops });
+const handled = (id) => away(() => run('handled', { id }, { done: 'Cleared.', undo: () => run('handled', { id, undo: true }) }));
+const mail = (t) => item(t.id, [t.org, t.needs].filter(Boolean).join(': '), t.by ? `by ${nice(t.by)}` : nice(t.at), t.by ? 'hot' : '', handled(t.id), text([t.who, t.subject].filter(Boolean).join(': '), 'note'), text(t.caution && 'Careful: ' + t.caution, 'care'),
+  row(link(t.url, 'Open email'), help('Answer with Claude', { title: t.needs, detail: `This is about an email thread with ${t.org}, subject "${t.subject}".${t.caution ? ` Be careful: ${t.caution}` : ''} Find it in Gmail and read it first.` })));
+function linkedin(m) { // someone on LinkedIn; Gmail only tells us who and when
+  const state = m.emailed ? 'emailed since' : m.answer ? 'answered you' : 'wrote to you';
+  return item(m.id, m.who, `${state}, ${nice(m.at)}`, m.answer && !m.emailed && !m.shop ? 'hot' : '', handled(m.id), text(m.answer ? 'Answered your LinkedIn message.' : 'Sent you a LinkedIn message. The email doesn’t include the text.', 'note'), text(m.shop && 'On your lead list: ' + m.shop, 'note'), m.emailed ? text(`You emailed ${m.emailed.to} on ${nice(m.emailed.at)}.`) : '',
+    row(link('https://www.linkedin.com/messaging/', 'Open LinkedIn'), link(m.url, 'Open email'), btn('Ask Enma', () => ask(`What do my emails say about ${m.who}?`))));
+}
+function shopButtons(name) {
+  const mark = (skip, done) => away(() => run('contacted', { name, ...(skip ? { skip } : {}) }, { done, undo: () => run('contacted', { name, skip, undo: true }) }));
+  return [help('Write with Claude', contact([name])), btn('I sent it', mark(false, 'Noted. I’ll remind you in 10 days if they don’t answer.')), btn('Not a fit', mark(true, 'Removed from your list.'), 'quiet')];
+}
+const shop = (l, side) => item('shop ' + l.name, l.name, side, '', null, text(l.emails.join(', ') || 'No email address yet', 'note'), text(l.note, 'note'), l.last ? text(`Contacted ${many(l.times, 'time')}, last on ${nice(l.last)}.`) : '', row(...shopButtons(l.name)));
+const newShop = (l) => item('shop ' + l.name, l.name, [l.country, `${l.score}/10`].filter(Boolean).join(', '), '', null, text(l.why), text(l.comment, 'note'), row(link(l.link, 'Open LinkedIn'), l.comment ? copy(() => l.comment, 'Copy comment') : '', ...shopButtons(l.name)));
+const LEADS = { todo: ['Waiting on you', 'People who wrote to you or answered. Tick them when you’re done.', 'Nobody is waiting on you.'], found: ['New shops', 'Found by your leads scout in the last two weeks, best first.', 'Nothing new from your leads scout in the last two weeks.'], never: ['Not contacted', 'On your list, but you haven’t written yet.', 'You’ve written to everyone on your list.'],
+  followUp: ['Follow up', 'Your last message was 10 or more days ago. Oldest first.', 'No follow-ups are due.'], waiting: ['Waiting', 'You wrote less than 10 days ago. Give them time.', 'You’re not waiting on anyone.'], replied: ['Replied', '', 'No replies yet.'], resting: ['Leave alone', 'Contacted three times. Best left alone unless they reply.', 'Nobody here.'] };
+const goLeads = (v) => { view.leads = v; $('find').value = ''; open('leads'); };
+function drawLeads(P, people) {
+  const L = P.leads, todo = [...P.needs.map((t) => [t.org + ' ' + t.who + ' ' + t.needs, () => mail(t)]), ...people.map((m) => [m.who + ' ' + m.shop, () => linkedin(m)])], date = (l) => (l.last ? nice(l.last) : l.emails.length ? '' : 'no email yet');
+  const sets = { todo, found: P.found.map((l) => [`${l.name} ${l.country} ${l.product}`, () => newShop(l)]) };
+  for (const k of ['never', 'followUp', 'waiting', 'replied', 'resting']) sets[k] = L[k].map((l) => [`${l.name} ${l.emails.join(' ')} ${l.note}`, () => shop(l, date(l))]);
+  view.leads ||= todo.length ? 'todo' : 'found';
+  const word = $('find').value.trim().toLowerCase(), hit = (k) => (word ? sets[k].filter(([t]) => t.toLowerCase().includes(word)) : sets[k]);
+  segs('leadSegs', Object.keys(LEADS).map((k) => [k, LEADS[k][0], hit(k).length]), view.leads, (v) => (view.leads = v));
+  $('leadNote').textContent = [LEADS[view.leads][1], view.leads === 'todo' && P.checkedAt ? `Email checked ${ago(P.checkedAt)}.` : ''].filter(Boolean).join(' ');
+  const rows = hit(view.leads), other = word && Object.keys(LEADS).find((k) => hit(k).length);
+  const names = { found: P.found, never: L.never, followUp: L.followUp }[view.leads]?.filter((l, n) => rows.includes(sets[view.leads][n])).map((l) => l.name) || [];
+  put('batch', names.length > 1 ? help(`Contact ${names.length > 15 ? 'the first 15' : `these ${names.length}`} with Claude`, contact(names.slice(0, 15))) : '', names.length > 1 ? text('Claude writes the messages. Nothing is sent until you say yes.', 'note') : '');
+  put('leadList', rows.length ? list('leads ' + view.leads, rows.map(([, make]) => make())) : view.leads === 'todo' && !P.checkedAt ? empty('Connect Gmail to see who is waiting on you. Enma can only search your mail, never send or change it.')
+    : other ? box('empty', el('p', { textContent: `“${word}” is under ${LEADS[other][0]}.` }), row(btn(`Show ${LEADS[other][0]}`, () => { view.leads = other; show(); }))) : empty(word ? `Nothing matches “${word}”.` : LEADS[view.leads][2]));
+  $('check').className = P.checkedAt ? '' : 'go'; $('check').textContent = P.checkedAt ? 'Check email' : 'Connect Gmail';
+}
+
+// ---------- videos
+const filmIdea = (t, from, buttons) => [text(t.hook && `“${t.hook}”`), text(t.why), text(t.thumbnail && 'Thumbnail: ' + t.thumbnail, 'note'), text(t.check && 'Check first: ' + t.check, 'care'), text(from, 'note'), row(...buttons)];
+const brainstorm = (t) => btn('Brainstorm', () => ask(`Let’s brainstorm this video topic: ${t.title}`));
+const topic = (t) => item(t.id, t.title, t.type, '', null, ...filmIdea(t, `From: ${t.story} (${t.source})`, [btn('Keep it', away(() => run('topic', { id: t.id, keep: true }, { done: 'Added to your list for today.' })), 'go'), brainstorm(t), link(t.link, 'Read the story'),
+  btn('Drop', away(() => run('topic', { id: t.id }, { done: 'Dropped. I’ll steer away from that.', undo: () => run('topic-back', { topic: t }) })), 'quiet')]));
+function winner(w) { // a video doing far better than usual, and what to make next
+  const kind = w.short ? 'Short' : 'film', wide = (n) => { const i = el('i'); i.style.width = Math.max(2, (n / Math.max(w.views, w.usual)) * 100) + '%'; return i; }, usual = wide(w.usual); usual.className = 'usual';
+  return box('win', box('top', watch(w, pic(w.link)), el('div', {}, el('span', { className: 'tag', textContent: w.again ? `Picking up again: ${count(w.again)} views in the last few days` : `${w.times} times your usual ${kind}` }), el('h3', { textContent: w.title }),
+    box('vs', el('span', { textContent: count(w.views) + ' views' }), wide(w.views), el('span', { textContent: `${count(w.usual)} is usual` }), usual))),
+    text(w.likely), w.ideas ? (w.ideas.length ? box('list', ...w.ideas.map((t) => item(t.id, t.title, t.kept ? 'on your list' : t.type, t.kept ? 'good' : '', null, ...filmIdea(t, '', t.kept ? [brainstorm(t)] : [btn('Keep it', () => run('followup', { id: t.id, keep: true }, { done: 'Added to your list for today.' }), 'go'), brainstorm(t), btn('Drop', away(() => run('followup', { id: t.id }, { done: 'Dropped. I’ll steer away from that.' })), 'quiet')])))) : '')
+      : row(btn(writing ? 'Writing follow-up ideas…' : 'Write follow-up ideas', () => followUps(), 'go')),
+    row(btn('Seen it', away(() => run('winner', { id: w.id, done: true }, { done: 'Alert cleared.', undo: () => run('winner', { id: w.id, done: false }) }))), link(w.link, 'Open on YouTube')));
+}
+function drawVideos(N, W) {
+  $('winBox').hidden = !W.length; put('wins', W.map(winner));
+  const vids = N.videos || [], topics = N.topics || [], by = {};
+  for (const h of N.headlines || []) (by[h.about] ||= []).push(h);
+  segs('videoSegs', [['topics', 'Topic ideas', topics.length], ['mine', 'Your videos', vids.length], ['heads', 'Headlines', (N.headlines || []).length]], view.videos, (v) => (view.videos = v));
+  for (const v of ['topics', 'mine', 'heads']) $('v-' + v).hidden = view.videos !== v;
+  $('newsAt').textContent = N.at ? `From today’s news. Updated ${ago(N.at)}.` : '';
+  put('topics', topics.length ? list('topics', topics.map(topic)) : empty('Press Refresh to turn today’s news into video topics.'));
+  segs('mineSegs', [['views', 'Most viewed'], ['new', 'Newest']], view.sort, (v) => (view.sort = v));
+  for (const [v, label] of [['film', 'Films'], ['short', 'Shorts']]) { const b = btn(label, () => { view.kind = view.kind === v ? 'all' : v; show(); }); b.setAttribute('aria-pressed', view.kind === v); $('mineSegs').append(b); }
+  const n = shown.films || 12, mine = vids.filter((v) => view.kind === 'all' || (view.kind === 'short') === v.short).sort((a, b) => (view.sort === 'new' ? b.at - a.at : b.views - a.views)), hot = new Map(W.map((w) => [w.link, w]));
+  put('films', mine.length ? mine.slice(0, n).map((v) => watch(v, pic(v.link), el('strong', { textContent: v.title }), el('span', { textContent: `${many(v.views, 'view')}, ${v.short ? 'Short' : 'film'}, ${ago(v.at)}` }), hot.has(v.link) ? el('span', { className: 'up', textContent: 'Taking off' }) : '')) : empty('Your videos will show here in a moment.'));
+  if (mine.length > n) $('films').append(btn(`Show ${Math.min(12, mine.length - n)} more`, () => { shown.films = n + 12; show(); }));
+  const about = Object.keys(by); if (!by[view.about]) view.about = about[0] || '';
+  segs('aboutSegs', about.map((a) => [a, a, by[a].length]), view.about, (v) => (view.about = v));
+  put('heads', about.length ? box('news', ...by[view.about].sort((x, y) => y.at - x.at).slice(0, 25).map((h) => box('mem', el('a', { href: h.link, target: '_blank', rel: 'noopener' }, h.title, el('span', { className: 'note', textContent: `  ${h.source}` })), btn('Make a topic', () => ask(`Could this be a good video for my channel? If so, give me the angle, title and first line: ${h.title}`), 'quiet')))) : '');
+}
+let writing = false;
+async function followUps() { if (writing) return; writing = true; show(); await run('followups', {}, { wait: 'Writing follow-up ideas for your winners…', done: 'Follow-up ideas are ready in Videos.' }); writing = false; show(); }
+/** New winners: tell the person, also when the window is hidden, then write the ideas once. */
+let told = false, tried = 0;
+function announce() {
+  const news = S.winners.filter((w) => !w.told);
+  if (news.length && !told) { told = true; const w = news[0], body = `Taking off: “${w.title}” has ${count(w.views)} views, ${w.times} times your usual ${w.short ? 'Short' : 'film'}.${news.length > 1 ? ` And ${news.length - 1} more.` : ''} Follow-up ideas are on the way.`;
+    desktop.notification?.show({ body: body.slice(0, 300) }).catch(() => {}); run('told').then(() => (told = false)); }
+  if (S.winners.some((w) => !w.ideas) && !writing && Date.now() - tried > 36e5) { tried = Date.now(); followUps(); }
+}
+
+// ---------- the weekly review
+const bars = (rows, size) => { const top = Math.max(1, ...rows.map(size)); return rows.map((v) => { const bar = el('i'); bar.style.width = Math.max(3, (size(v) / top) * 100) + '%'; return box('bar', el('a', { href: v.link, target: '_blank', rel: 'noopener', textContent: v.title }), bar, el('span', { textContent: count(size(v)) })); }); };
+const num = (n, label, sub) => el('div', {}, el('b', { textContent: count(n) }), label, el('span', { textContent: sub }));
+const points = (title, lines) => (lines.length ? [heading(title), el('ul', { className: 'points' }, ...lines.map((t) => el('li', { textContent: t })))] : []);
+function reviewed(r) {
+  const n = r.numbers, L = r.lists, was = (x) => `${count(x)} the week before`, names = (a) => text(a.join(', '), 'note'), more = (k, title, a, body) => a.length && item(r.id + k, title, String(a.length), '', null, body);
+  return [text(r.line, 'lead'),
+    box('nums', num(n.wrote, 'shops contacted', was(n.wroteBefore)), num(n.replied, 'replies', was(n.repliedBefore)), num(n.posted, 'videos posted', was(n.postedBefore)), n.gained == null ? '' : num(n.gained, 'views gained', `since ${nice(n.countedSince)}`)),
+    n.gained == null ? text('Views gained will show once Enma has a week of daily counts.', 'note') : '', r.viewsFresh ? '' : text('YouTube couldn’t be reached, so the views are from the last time Enma looked.', 'note'),
+    ...points('What worked', r.worked), ...points('What to change', r.change), heading('Next week'),
+    box('list', ...r.next.map((s) => item(s.id, s.title, s.taken ? 'on your list' : s.effort, s.taken ? 'good' : '', null, text(s.why), text('First step: ' + s.firstStep, 'note'), s.taken ? '' : row(btn('Add to my list', () => run('take', { id: s.id }, { done: 'Added to your list for today.' }), 'go'), btn('Brainstorm', () => ask(`Let’s talk about this step for the coming week: ${s.title}`)))))),
+    heading('Behind the numbers'),
+    box('list', ...[more('w', 'Shops contacted', L.wrote, names(L.wrote)), more('r', 'Replies', L.replied, names(L.replied)), more('p', 'Videos posted, by views', L.posted, el('div', {}, ...bars(L.posted, (v) => v.views))), more('g', 'Fastest growing videos', L.grew, el('div', {}, ...bars(L.grew, (v) => v.plus))), more('f', 'Finished', L.finished, names(L.finished))].filter(Boolean))].filter(Boolean);
+}
+const span = (r) => `${nice(r.from)} to ${nice(r.to)}`;
+function drawReview() {
+  const R = [...S.reviews].reverse(), unseen = !!R.length && !R[0].seen;
+  document.querySelector('[data-tab=review] b').hidden = !unseen;
+  $('reviewAt').textContent = R.length ? span(R[0]) : '';
+  put('reviewBody', R.length ? reviewed(R[0]) : empty('Every Sunday evening Enma looks at your week: what you sent, who replied, which videos did well, and what to change. If she’s closed then, it’s ready the next time you open her.'), R.length > 1 ? [heading('Earlier weeks'), box('list', ...R.slice(1).map((r) => item(r.id, r.line, span(r), '', null, ...reviewed(r).slice(1))))] : []);
+  if (unseen && !$('tab-review').hidden && !document.hidden) seen();
+}
+let marking = false;
+const seen = async () => { if (marking) return; marking = true; await run('review-seen'); marking = false; };
+/** The Sunday whose review is still missing, or ''. Sunday counts from 5 in the afternoon. */
+function owed() {
+  const d = new Date(); if (d.getDay() || d.getHours() < 17) d.setDate(d.getDate() - (d.getDay() || 7));
+  const sunday = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return (S.reviews.at(-1)?.to || '') < sunday ? sunday : '';
+}
+
+// ---------- memory
+function drawMemory() {
+  put('notes', S.notes.length ? list('notes', S.notes.map((n) => box('item', box('mem', el('span', {}, n.text, n.date ? el('span', { className: 'day', textContent: nice(n.date) }) : ''), btn('Forget', away(() => run('forget', { id: n.id }, { done: 'Forgotten.', undo: () => run('remember', { text: n.text, date: n.date }) })), 'quiet')))), 20) : empty('Nothing yet. Write something above, or say “remember that…” to Enma.'));
+  for (const m of $('notes').querySelectorAll('.mem')) m.style.flex = '1';
+  const said = { done: 'Done', later: 'Later', no: 'Not for me' }, past = S.ideas.filter((i) => said[i.status]).reverse();
+  put('decided', past.length ? list('decided', past.map((i) => box('item', el('div', { className: 'mem', style: 'flex:1' }, el('span', { textContent: `${said[i.status]}: ${i.title}${i.reason ? ` (${i.reason})` : ''}` }), btn('Bring back', () => run('decide', { id: i.id, status: 'open' }, { done: 'It’s back on your list.' }), 'quiet'))))) : empty('Things you finish, postpone or turn down will show here.'));
+}
+$('addNote').onsubmit = async (e) => { e.preventDefault(); const t = $('noteText').value.trim(), date = $('noteDay').value; if (!t) return $('noteText').focus();
+  if (await run('remember', { text: t, date }, { done: date ? `I’ll remind you on ${nice(date)}.` : 'I’ll remember that.' })) { $('noteText').value = $('noteDay').value = ''; } };
+
+// ---------- goals are edited as a draft and saved together
+function drawGoals() {
+  const edit = (fn) => { draft ||= structuredClone(S.goals); fn(draft); $('saveBar').hidden = false; };
+  $('saveBar').hidden = !draft;
+  put('goalList', (draft || S.goals).map((g, n) => {
+    const name = el('input', { value: g.text, ariaLabel: `Goal ${n + 1}`, placeholder: 'The goal' }), target = el('input', { value: g.target, ariaLabel: `Target for goal ${n + 1}`, placeholder: 'Target, like: 3 clients by March' });
+    name.oninput = () => edit((d) => (d[n].text = name.value)); target.oninput = () => edit((d) => (d[n].target = target.value));
+    const later = btn(g.later ? 'Long-term' : 'Active now', () => { edit((d) => (d[n].later = !d[n].later)); drawGoals(); }, 'switch'); later.setAttribute('role', 'switch'); later.setAttribute('aria-checked', !g.later);
+    const up = btn('Move up', () => { edit((d) => d.splice(n - 1, 0, d.splice(n, 1)[0])); drawGoals(); }, 'quiet'); up.hidden = !n;
+    return box('goal', name, target, row(later, up, btn('Remove', () => { edit((d) => d.splice(n, 1)); drawGoals(); }, 'quiet')));
+  }));
+}
+$('addGoal').onclick = () => { draft ||= structuredClone(S.goals); draft.push({ id: '', text: '', target: '', later: false }); drawGoals(); $('goalList').lastChild.querySelector('input').focus(); };
+$('undoGoals').onclick = () => { draft = null; drawGoals(); };
+$('saveGoals').onclick = async () => {
+  const sent = draft;
+  if (await run('save-goals', { goals: draft || S.goals }, { done: 'Goals saved.' }) && draft === sent) { draft = null; drawGoals(); }
+};
+
+// ---------- what Enma knows about each goal
+const skipped = {};
+function pageOf(t) { // the knowledge page: headings, lists and plain lines
+  const b = box('page'); let ul = null;
+  for (const l of t.split('\n').slice(1)) { const plain = l.replace(/\*\*/g, '').trim(); if (!plain) { ul = null; continue; }
+    if (l.startsWith('## ')) { ul = null; b.append(el('h4', { textContent: plain.slice(3) })); } else if (/^(- |\d+\. )/.test(l)) { if (!ul) b.append(ul = el('ul')); ul.append(el('li', { textContent: plain.replace(/^- /, '') })); } else { ul = null; b.append(el('p', { textContent: plain })); } }
+  return b;
+}
+function drawKnow() {
+  if ($('know').contains(document.activeElement) && document.activeElement.value) return; // don't wipe an answer being typed
+  put('know', S.knowledge.map((k) => {
+    const q = k.asks[(skipped[k.area] || 0) % (k.asks.length || 1)], a = el('input', { placeholder: 'Your answer', ariaLabel: q || 'Something to teach Enma', autocomplete: 'off' });
+    if (!q) a.placeholder = `Something Enma should know about ${k.name}`;
+    const f = el('form', {}, a, el('button', { className: 'go', textContent: 'Tell Enma' }), k.asks.length > 1 ? btn('Another question', () => { skipped[k.area] = (skipped[k.area] || 0) + 1; show(); }, 'quiet') : '');
+    f.onsubmit = async (e) => { e.preventDefault(); const said = a.value.trim(); if (!said) return a.focus(); a.blur(); if (!await run('learn', { area: k.area, text: said, question: q || '' }, { done: 'Thank you. I’ll use that from now on.' })) a.value = said; };
+    return box('know', el('h3', { textContent: k.name }), text(q), f, box('list',
+      item('page ' + k.area, 'What I know', '', '', null, pageOf(k.page), row(help('Update from my project files', { title: `Update what Enma knows about ${k.name}`, detail: `Read know/${k.area}.md and data/known.json, then the current project files for ${k.name}. Rewrite the page so it is true today: keep its headings, length and plain style, mark what is unproven, and keep the heading "## Questions only they can answer" at the end with its "- " lines, without questions already answered in known.json. Never open .env or credentials files and leave out anything secret. Show me what changed.` }, ''))),
+      k.told.length ? item('told ' + k.area, 'What you told me', String(k.told.length), '', null, ...k.told.slice().reverse().map((t) => { const m = box('mem', el('span', {}, t.question ? el('span', { className: 'note', textContent: t.question + ' ' }) : '', t.text), btn('Forget', () => run('unlearn', { id: t.id }, { done: 'Forgotten.', undo: () => run('learn', { area: t.area, text: t.text, question: t.question }) }), 'quiet')); m.style.padding = '0'; return m; })) : ''));
+  }));
+}
+
+// ---------- the conversation: plain text, with https addresses made clickable
+function bubble(m) {
+  const p = el('p', { className: m.me ? 'me' : '' });
+  for (const part of m.text.split(/(https:\/\/[^\s<>"')\]]+)/)) p.append(part.startsWith('https://') && !m.me ? el('a', { href: part.replace(/[.,;:]+$/, ''), target: '_blank', rel: 'noopener', textContent: new URL(part).host.replace('www.', '') }) : part);
+  return [p, m.mails?.length ? row(...m.mails.map((x) => link(x.url, x.title))) : '', m.filed?.length ? el('small', { textContent: m.filed.join(', ') }) : '', m.task ? row(help(m.filed?.some((f) => /^(Ready in Claude|Claude opened)/.test(f)) ? 'Open again' : 'Start it with Claude', m.task, m.filed?.some((f) => /^(Ready in Claude|Claude opened)/.test(f)) ? '' : 'go')) : ''];
+}
+let drawn = '', chatting = false;
+function talk() {
+  const said = [...S.chat, ...(thinking ? [{ me: true, text: thinking }, { text: looking || 'Thinking…' }] : [])];
+  $('chat').hidden = !(chatting && said.length);
+  if (S.question && said.length && !thinking && S.thoughtAt > (S.chat.at(-1)?.at || 0)) said.push({ text: S.question });
+  const now = JSON.stringify(said); if (now === drawn) return; drawn = now;
+  $('log').replaceChildren(...said.flatMap(bubble).filter(Boolean)); $('log').scrollTop = 1e6;
+  const starters = [['What to film?', 'What should I film next, and why?'], ['Who to contact?', 'Which lead should I contact today, and what should I say?'], ['Surprise me', 'Surprise me: tell me something I don’t know.']].map(([label, q]) => btn(label, () => ask(q)));
+  put('chips', starters.filter((b, i) => [S.has.channel, S.has.business, S.ai?.web !== false && (S.has.business || S.has.channel)][i]));
+}
+
+function show() {
+  $('gate').hidden = true; $('app').hidden = false;
+  if ($('orb').parentNode !== $('mainOrb')) $('mainOrb').append($('orb'));
+  const { people: P, news: N, winners: W } = S, people = P.linkedin.filter((m) => !m.handled), urgent = P.needs.length + people.filter((m) => m.answer && !m.emailed && !m.shop).length;
+  $('line').textContent = S.question || S.line || 'What are we working on?';
+  talk();
+  for (const [tab, n] of [['leads', urgent], ['videos', W.length]]) { const b = document.querySelector(`[data-tab=${tab}] b`); b.hidden = !n; b.textContent = n; }
+  for (const [tab, on] of [['leads', S.has.business], ['videos', S.has.channel]]) document.querySelector(`[data-tab=${tab}]`).hidden = !on;
+  $('leadTitle').textContent = S.has.name ? `${S.has.name} leads` : 'Leads';
+  drawToday(P, N, W, urgent); drawLeads(P, people); drawVideos(N, W); drawReview(); if (!draft) drawGoals(); drawKnow(); drawMemory();
+  announce();
+}
+$('find').oninput = () => show();
+
+// ---------- one place to talk
+const plan = async () => {
+  if (S.people.checkedAt && Date.now() - S.people.checkedAt > 36e5) await checkMail();
+  return run('think', {}, { wait: 'Planning your day…', done: 'Your plan is ready.' });
+};
+$('plan').onclick = plan;
+$('roll').onclick = () => roll();
+$('check').onclick = checkMail;
+$('news').onclick = () => run('news', {}, { wait: 'Reading the news for your channel…', done: 'New topics are ready.' });
+const review = (end) => run('review', { end }, { wait: 'Looking back at your week…', done: 'Your weekly review is ready.' });
+$('review').onclick = () => review();
+async function ask(said) {
+  if (thinking) return say('One moment, I’m still answering.');
+  thinking = said; chatting = true; show(); $('log').scrollTop = 1e6;
+  let out; const ok = await work(async () => {
+    const searches = [];
+    do { out = await apply('chat', { text: said, ...(searches.length ? { mail: { searches } } : {}) });
+      if (out.searchMail) { looking = 'Looking in your Gmail…'; show(); searches.push(await lookUp(out.searchMail)); }
+    } while (out.searchMail && searches.length < 3);
+  }, undefined, undefined, 'chat');
+  thinking = looking = ''; show();
+  if (!ok && !$('talk').value) $('talk').value = said; // nothing typed is ever lost
+  if (out?.plan) plan();
+  if (out?.roll) { open('today'); roll(); }
+}
+function send() { const said = $('talk').value.trim(); if (!said) return $('talk').focus(); if (!thinking) $('talk').value = ''; ask(said); }
+$('send').onclick = send;
+$('newChat').onclick = () => run('chat-clear');
+const closeChat = () => { chatting = false; if (S) talk(); };
+$('closeChat').onclick = closeChat;
+$('talk').onfocus = () => { if (S) { chatting = true; talk(); $('log').scrollTop = 1e6; } };
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeChat(); });
+$('allIdeas').onclick = () => { view.videos = 'topics'; open('videos'); };
+$('talk').onkeydown = (e) => { if (e.key === 'Enter') send(); };
+$('mainOrb').onclick = () => $('mic').click();
+$('mainOrb').onpointermove = (e) => { const r = e.currentTarget.getBoundingClientRect(); level.aim = [((e.clientX - r.left) / r.width - .5) * 2, ((e.clientY - r.top) / r.height - .5) * 2]; };
+$('mainOrb').onpointerleave = () => (level.aim = [0, 0]);
+
+// ---------- dictation: recorded here, turned into text on this computer by dictate.py
+let ears, waiting = [], rec;
+function listenHelper() {
+  if (ears) return;
+  let buffer = '';
+  const end = (why) => { ears = null; waiting.splice(0).forEach((w) => w({ error: why })); };
+  ears = desktop.childProcess.spawn(`${home}\\AppData\\Local\\Programs\\Python\\Python312\\python.exe`, [`${folder}\\dictate.py`], { cwd: folder });
+  ears.stdout.on('data', (chunk) => { buffer += chunk; const lines = buffer.split('\n'); buffer = lines.pop(); for (const l of lines) { let r; try { r = JSON.parse(l); } catch { continue; } if (!r.ready) waiting.shift()?.(r); } });
+  ears.on('error', (e) => end(e.message)); ears.on('exit', () => end('the speech helper stopped'));
+}
+async function startMic() {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true } }); }
+  catch (e) { return say(e.name === 'NotFoundError' ? 'No microphone found.' : 'Enma can’t use the microphone yet. If you just allowed it, press the mic again.'); }
+  listenHelper(); // loads while you speak
+  const ctx = new AudioContext(), meter = ctx.createAnalyser(), wave = new Float32Array(meter.fftSize = 512), chunks = [];
+  ctx.createMediaStreamSource(stream).connect(meter);
+  const tick = setInterval(() => { meter.getFloatTimeDomainData(wave); level.want = Math.min(1, Math.sqrt(wave.reduce((s, x) => s + x * x, 0) / wave.length) * 6); }, 50);
+  const r = new MediaRecorder(stream), limit = setTimeout(stopMic, 180000);
+  r.ondataavailable = (e) => chunks.push(e.data);
+  r.onstop = async () => {
+    clearInterval(tick); clearTimeout(limit); level.want = 0; stream.getTracks().forEach((t) => t.stop()); ctx.close();
+    $('mic').setAttribute('aria-pressed', false); $('mic').setAttribute('aria-label', 'Dictate'); rec = null;
+    say('Writing that down…', true);
+    try {
+      const sound = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await new Blob(chunks).arrayBuffer()), pcm = sound.getChannelData(0);
+      const file = `${await desktop.os.tmpdir()}\\enma-voice-${Date.now()}.raw`;
+      await desktop.fs.writeFile(file, new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength));
+      listenHelper();
+      const out = await new Promise((done) => { waiting.push(done); ears.stdin.write(file + '\n').catch((e) => done({ error: e.message })); });
+      if (out.error) throw new Error(out.error);
+      const box = $('talk');
+      if (out.text) { box.value = (box.value.trim() + ' ' + out.text).trim(); box.focus(); say(''); } else say('I didn’t hear anything. Try again?');
+    } catch (e) { say('Dictation didn’t work: ' + e.message); }
+  };
+  r.start(); rec = r; say('');
+  $('mic').setAttribute('aria-pressed', true); $('mic').setAttribute('aria-label', 'Stop dictating');
+}
+function stopMic() { if (rec?.state === 'recording') rec.stop(); }
+let opening = false;
+$('mic').onclick = async () => { if (rec) return stopMic(); if (opening) return; opening = true; await startMic(); opening = false; };
+
+const tabs = [...document.querySelectorAll('[data-tab]')];
+function open(name) {
+  tabs.forEach((b) => { const on = b.dataset.tab === name, page = $('tab-' + b.dataset.tab); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && page.hidden) { page.classList.remove('in'); void page.offsetWidth; page.classList.add('in'); } page.hidden = !on; });
+  if (S) { closeChat(); show(); scrollTo(0, 0); }
+}
+tabs.forEach((b, n) => { b.onclick = () => open(b.dataset.tab); b.title = `Alt+${n + 1}`;
+  b.onkeydown = (e) => { const to = tabs[(n + ({ ArrowDown: 1, ArrowUp: -1 }[e.key] || 0) + tabs.length) % tabs.length]; if (to !== b) { open(to.dataset.tab); to.focus(); } }; });
+addEventListener('keydown', (e) => { if (!S) return;
+  if (e.altKey && tabs[e.key - 1]) { e.preventDefault(); open(tabs[e.key - 1].dataset.tab); }
+  else if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); $('talk').focus(); } });
+open('today');
+
+// ---------- waking up
+function icon() {
+  const c = el('canvas', { width: 256, height: 256 }), x = c.getContext('2d');
+  const back = x.createLinearGradient(0, 0, 0, 256); back.addColorStop(0, '#12578a'); back.addColorStop(1, '#061a2f');
+  x.fillStyle = back; x.beginPath(); x.roundRect(0, 0, 256, 256, 56); x.fill();
+  const g = x.createRadialGradient(106, 98, 4, 128, 128, 64); g.addColorStop(0, '#fff'); g.addColorStop(.3, '#a6e6ff'); g.addColorStop(.75, '#3fb4f5'); g.addColorStop(1, '#c9a8ff');
+  x.fillStyle = g; x.beginPath(); x.arc(128, 128, 60, 0, 7); x.fill();
+  x.lineWidth = 9; x.strokeStyle = '#bfeaff'; x.beginPath(); x.ellipse(128, 128, 104, 40, -.5, .35, 5.9); x.stroke();
+  x.fillStyle = '#ffb5e8'; x.beginPath(); x.arc(218, 76, 12, 0, 7); x.fill();
+  return c.toDataURL('image/png');
+}
+let queued = false, looked = 0;
+async function wake() {
+  $('wake').disabled = true;
+  try {
+    home = await desktop.os.homedir(); folder = `${home}\\${FOLDER}`;
+    S = await enma('state'); show();
+    desktop.tray.set({ icon: icon(), iconIsTemplate: false, title: 'Enma', click: () => desktop.window.show() }).catch(console.warn);
+    desktop.globalShortcut.register('Control+Shift+E', () => desktop.window.show()).catch(console.warn);
+    const catchUp = () => { if (S.ai?.web !== false && (S.has.business || S.has.channel) && new Date().getHours() >= 6 && S.rolledDay !== S.today && Date.now() - rolledTry > 36e5) roll(true); // the morning roll, also while hidden; an hour's rest if it fails
+      if (S.has.business && !busy && !document.hidden && S.people.checkedAt && Date.now() - S.people.checkedAt > 3 * 36e5) checkMail();
+      if (S.has.channel && !busy && !document.hidden && Date.now() - (S.news.at || 0) > 12 * 36e5) $('news').onclick();
+      if (S.has.channel && Date.now() - Math.max(S.news.viewsAt || 0, looked) > 2 * 36e5) { looked = Date.now(); work(() => apply('videos', {}).catch(() => (looked -= 1.5 * 36e5))); } // also while hidden, so a winner is noticed the same day; without internet it quietly tries again in half an hour
+      if (!document.hidden && !queued && owed()) { queued = true; review(owed()).then((ok) => (queued = !ok && setTimeout(() => (queued = false), 36e5) > 0)); } }; // after the email check, so replies are counted; one hour's rest if it fails
+    catchUp(); setInterval(() => { if (!busy && !document.activeElement?.closest?.('main input, main textarea')) run('state').then(catchUp); }, 5 * 60e3);
+  } catch (e) {
+    $('gateText').textContent = /^EPERM/.test(e.message) ? 'Enma needs your permission to read your project folders and run Claude. You can allow it in the app’s Permissions.' : e.message;
+    $('wake').disabled = false;
+  }
+}
+$('wake').onclick = wake;
+desktop = await window.claude?.use('desktop');
+if (desktop?.fs) {
+  desktop.app.dock.setIcon(icon()).catch(console.warn);
+  desktop.window.setOptions({ width: 1240, height: 820, minWidth: 420, minHeight: 560, backgroundColor: '#061a2f' }).catch(console.warn);
+  if (await desktop.permissions.state('full-access') === 'granted') wake(); else $('wake').hidden = false;
+} else {
+  const offer = (s) => {
+    const b = $('wake');
+    if (s === 'available' || s === 'installed') {
+      const act = s === 'installed' && desktop.install.open ? 'open' : 'request';
+      b.hidden = false; b.textContent = act === 'open' ? 'Open Enma' : 'Install Enma';
+      b.onclick = () => desktop.install[act]().then((x) => { if (x === 'installed') offer(x); }, (e) => ($('gateText').textContent = e.message));
+    } else $('gateText').textContent = 'Enma lives in its own desktop window. Open this page in the Claude desktop app and choose “Install as app”.';
+  };
+  offer(await desktop?.install.state());
+}
+}
+</script>
+</body>
+</html>
